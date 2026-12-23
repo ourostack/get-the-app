@@ -1,9 +1,11 @@
 /** One app, as `/get` sees it. */
 export interface App {
-  /** The app's bundle ID in the App Store, such as "com.example.app". */
-  bundleId: string;
-  /** Where iPhones go while the App Store doesn't have the app, or has never answered: a TestFlight link, or the store link itself. */
-  testflight: string;
+  /** The app's App Store page, when it is known. Apple is then never asked, and `bundleId` and `testflight` aren't needed. */
+  store?: string;
+  /** The app's bundle ID in the App Store, such as "com.example.app". Asked of Apple while `store` isn't set. */
+  bundleId?: string;
+  /** Where iPhones go while the App Store doesn't have the app, or has never answered: a TestFlight link. */
+  testflight?: string;
   /** The Google Play package, once it has a listing. Empty or missing sends Android to `waitlist`. */
   play?: string;
   /** True when the App Store app also runs on a Mac, so a Mac goes to the store. */
@@ -18,7 +20,7 @@ export interface App {
 
 export type Platform = "android" | "ios" | "mac" | "other";
 
-export function appStorePage(app: Pick<App, "bundleId">): Promise<{ id: number; url: string } | null>;
+export function appStorePage(app: { bundleId: string }): Promise<{ id: number; url: string } | null>;
 export function platform(request: { headers: Headers }): Platform;
 export function playPage(app: Pick<App, "play">, invite?: string | null): string;
 export function handleGet(request: Request, app: App): Promise<Response>;

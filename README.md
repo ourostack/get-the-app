@@ -11,7 +11,7 @@ It is for a site on Cloudflare Workers with a D1 database. It has no dependencie
 ## Install
 
 ```sh
-npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.2.0.tar.gz
+npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.3.0.tar.gz
 ```
 
 ## `/get`: where each visitor goes
@@ -39,6 +39,9 @@ if (url.pathname === "/get") return handleGet(request, app);
 | Android, without `play` | `waitlist` |
 | Mac | The App Store when `mac` is true, otherwise `home` |
 | Any other computer | `home` |
+
+An app that is already in the App Store sets `store` to its page (`store: "https://apps.apple.com/app/id123"`) in
+place of `bundleId` and `testflight`. Apple is then never asked.
 
 `/get?invite=<code>` goes to the invite page first (`invite` + code), so its button can copy the invite before the
 install. `/get?invite=<code>&go=1` is that button: straight to the store. On Android with `play` set, the invite goes
