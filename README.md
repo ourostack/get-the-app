@@ -102,12 +102,15 @@ const contact = takeContact(); // on the page: reads it, and takes it out of the
 A site with no bundler can serve the reader from its own address with `handleContactScript()` and load it with
 `import("/contact.js")`.
 
-Three rules come with it:
+Four rules come with it:
 
 1. The contact goes only after the `#`. Never put it in a query string.
 2. Never store it on your server before the person presses the button.
 3. A forwarded link still shows the contact to whoever opens it. Only add it to a message sent to that one person, and
    say on the page where the filled-in contact came from and that it can be changed.
+4. Call `takeContact()` before any analytics or error-reporting script starts. Such a script records the address
+   the visit began at, `#` and all, and sends it to its own server. On a page that runs one, read the contact first
+   in the page's entry script and hand it to the form afterwards.
 
 ## Tests
 
