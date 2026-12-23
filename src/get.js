@@ -42,7 +42,7 @@ export const playPage = (app, invite) =>
  * Sends each visitor to where they can get the app. `?invite=<code>` goes by the invite page first, whose button copies
  * the invite so it survives the install. `?go=1` is that button (or the home page's): straight to the store. Before the
  * app is on Google Play, Android gets the invite page or the list instead. A Mac goes to the store only when `app.mac`
- * says the app runs there.
+ * says the app runs there. With `app.store`, the App Store page is known and Apple isn't asked.
  */
 export async function handleGet(request, app) {
   const { searchParams } = new URL(request.url);
@@ -55,7 +55,7 @@ export async function handleGet(request, app) {
     const go = searchParams.has("go") && on !== "android";
     if (invite && !go) return app.invite + invite;
     if (on === "android") return app.waitlist;
-    if (go || on === "ios" || (on === "mac" && app.mac)) return (await appStorePage(app))?.url ?? app.testflight;
+    if (go || on === "ios" || (on === "mac" && app.mac)) return app.store ?? (await appStorePage(app))?.url ?? app.testflight;
     return app.home;
   }
 }

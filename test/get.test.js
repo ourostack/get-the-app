@@ -76,3 +76,13 @@ test("the browser's own platform hint beats its user agent", async () => {
   assert.equal(platform({ headers: new Headers({ "sec-ch-ua-platform": '"iOS"' }) }), "ios");
   assert.equal(platform({ headers: new Headers() }), "other");
 });
+
+test("an app whose App Store page is known goes there without asking Apple", async () => {
+  asked = null;
+  const known = { store: "https://apps.apple.com/app/id7", bundleId: undefined, testflight: undefined, mac: true };
+  assert.equal(await get("", IPHONE, known), "https://apps.apple.com/app/id7");
+  assert.equal(await get("", MAC, known), "https://apps.apple.com/app/id7");
+  assert.equal(await get("?invite=k7qp2xwm&go=1", WINDOWS, known), "https://apps.apple.com/app/id7");
+  assert.equal(await get("", ANDROID, known), "/android");
+  assert.equal(asked, null);
+});
