@@ -37,6 +37,7 @@ export interface ListDatabase {
 export function validEmail(email: unknown): boolean;
 export function readContact(input: unknown, country?: string | null): string | null;
 export function join(db: ListDatabase, contact: string, invite?: string | null): Promise<unknown>;
+export function listed(db: ListDatabase, contact: string): Promise<boolean>;
 export class Unreachable extends Error {}
 
 export type Sender = (contact: string, inviteCode: string | null) => Promise<unknown>;
