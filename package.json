@@ -1,0 +1,18 @@
+{
+  "name": "get-the-app",
+  "version": "0.1.0",
+  "description": "One /get link that sends each phone to the right store, and a list for the phones an app isn't on yet.",
+  "license": "MIT",
+  "repository": "github:ourostack/get-the-app",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./migrations/*": "./migrations/*"
+  },
+  "files": ["src", "migrations"],
+  "sideEffects": false,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-coverage-include='src/**' test/*.test.js"
+  }
+}

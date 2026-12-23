@@ -1,0 +1,112 @@
+# get-the-app
+
+One `/get` link that sends each phone to the right store, and a list for the phones an app isn't on yet.
+
+Put `https://your.site/get` on every share text, invite and store badge. When the app reaches a new store, the link
+starts going there by itself, and nothing that was already sent needs changing.
+
+It is for a site on Cloudflare Workers with a D1 database. It has no dependencies and names no app. It began as
+[poopalz.com](https://poopalz.com/get)'s own.
+
+## Install
+
+```sh
+npm install github:ourostack/get-the-app#v0.1.0
+```
+
+## `/get`: where each visitor goes
+
+```js
+import { handleGet } from "get-the-app";
+
+const app = {
+  bundleId: "com.example.app",                         // asked of Apple, to learn whether the App Store has the app
+  testflight: "https://testflight.apple.com/join/abc", // where iPhones go until it does
+  play: env.PLAY_PACKAGE,                              // the Google Play package, once it has a listing
+  mac: false,                                          // true when the App Store app also runs on a Mac
+  home: "/#get",                                       // where a computer goes
+  waitlist: "/android",                                // the "no Android app yet" page
+  invite: "/p/",                                       // an invite code is added to this
+};
+
+if (url.pathname === "/get") return handleGet(request, app);
+```
+
+| Visitor | Goes to |
+| --- | --- |
+| iPhone or iPad | The App Store once Apple lists `bundleId`, until then `testflight` |
+| Android, with `play` set | Google Play, with the invite in the install referrer |
+| Android, without `play` | `waitlist` |
+| Mac | The App Store when `mac` is true, otherwise `home` |
+| Any other computer | `home` |
+
+`/get?invite=<code>` goes to the invite page first (`invite` + code), so its button can copy the invite before the
+install. `/get?invite=<code>&go=1` is that button: straight to the store. On Android with `play` set, the invite goes
+to Google Play as `referrer=invite=<code>`, and the app reads it back with the Play Install Referrer API.
+
+`appStorePage(app)` gives `{ id, url }` or `null`, for a page that wants to show the store's own badge.
+`platform(request)` gives `"android"`, `"ios"`, `"mac"` or `"other"`. `playPage(app, invite)` is the Google Play link.
+
+## The list: "tell me when it's on Android"
+
+Add the table in [`migrations/0001_waitlist.sql`](migrations/0001_waitlist.sql) to your D1 database, as one of your
+own migrations.
+
+```js
+import { cloudflareEmail, join, readContact, tellEveryone } from "get-the-app";
+
+// When someone presses "Tell me when":
+const contact = readContact(body.contact, request.cf?.country); // "pal@example.com", "+14155550123" or null
+if (contact) await join(env.DB, contact, inviteCode);
+
+// In scheduled(), every hour, once the app is on Google Play:
+await tellEveryone(env.DB, {
+  email: cloudflareEmail(env.EMAIL, (inviteCode) => ({ from: "hello@example.com", subject: "It's here", text: "…" })),
+});
+```
+
+Each person is one row, however many times they sign up, and gets one message. Their row is deleted when the message
+goes out. `tellEveryone` takes 40 people a run.
+
+`tellEveryone` takes `{ email, text }`, each `(contact, inviteCode) => Promise`. People who left a phone number stay
+listed until you pass a `text` sender. What a sender throws decides what happens to that person:
+
+| The sender throws | Then |
+| --- | --- |
+| nothing | They are forgotten |
+| an `Unreachable` | Nobody is at that address, so they are forgotten |
+| an error with a `code` | The message was turned down. They wait for the next run, and this run stops |
+| any other error | The message may have gone out. They are never tried again, their row goes a day later, and this run stops |
+
+`cloudflareEmail` reads the error codes of Cloudflare's `send_email` binding that way. With another mail service,
+write a sender that follows the same table.
+
+## The contact in an invite link
+
+An invite texted to one picked person can carry their phone number or email address, so the "tell me when" box is
+already filled in. The contact goes after the `#`, which a browser never sends to a server:
+
+```js
+import { contactFragment, takeContact } from "get-the-app";
+
+const link = `https://your.site/p/${code}#${contactFragment("+14155550123")}`; // when writing the text message
+const contact = takeContact(); // on the page: reads it, and takes it out of the address bar
+```
+
+A site with no bundler can serve the reader from its own address with `handleContactScript()` and load it with
+`import("/contact.js")`.
+
+Three rules come with it:
+
+1. The contact goes only after the `#`. Never put it in a query string.
+2. Never store it on your server before the person presses the button.
+3. A forwarded link still shows the contact to whoever opens it. Only add it to a message sent to that one person, and
+   say on the page where the filled-in contact came from and that it can be changed.
+
+## Tests
+
+```sh
+npm test
+```
+
+The tests need Node 22.13 or later and run the list against the real table in an in-memory SQLite database.

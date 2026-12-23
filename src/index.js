@@ -1,0 +1,3 @@
+export { appStorePage, handleGet, platform, playPage } from "./get.js";
+export { cloudflareEmail, join, readContact, tellEveryone, Unreachable, validEmail } from "./waitlist.js";
+export { contactFragment, contactScript, handleContactScript, takeContact } from "./contact.js";
