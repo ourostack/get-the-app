@@ -11,7 +11,7 @@ It is for a site on Cloudflare Workers with a D1 database. It has no dependencie
 ## Install
 
 ```sh
-npm install github:ourostack/get-the-app#v0.1.0
+npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 ## `/get`: where each visitor goes
@@ -64,6 +64,9 @@ await tellEveryone(env.DB, {
   email: cloudflareEmail(env.EMAIL, (inviteCode) => ({ from: "hello@example.com", subject: "It's here", text: "…" })),
 });
 ```
+
+`listed(env.DB, contact)` says whether a contact is on the list. Only show that for a contact you know belongs to
+the visitor, such as their account's email, or the page tells anyone who asks whether a stranger signed up.
 
 Each person is one row, however many times they sign up, and gets one message. Their row is deleted when the message
 goes out. `tellEveryone` takes 40 people a run.

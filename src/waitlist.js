@@ -24,6 +24,9 @@ export const join = (db, contact, invite) => db
   .prepare("INSERT INTO waitlist (contact, invite_code, created_at) VALUES (?1, ?2, ?3) ON CONFLICT (contact) DO UPDATE SET invite_code = ?2 WHERE invite_code IS NULL")
   .bind(contact, invite ?? null, new Date().toISOString()).run();
 
+/** Whether this contact is on the list. Only tell someone that about a contact you know is theirs, such as their account's. */
+export const listed = async (db, contact) => (await db.prepare("SELECT 1 AS listed FROM waitlist WHERE contact = ?1").bind(contact).first()) !== null;
+
 /** Thrown by a sender when this one person can't be reached, so there's no use trying them again. */
 export class Unreachable extends Error {}
 

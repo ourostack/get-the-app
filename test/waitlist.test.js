@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { cloudflareEmail, join, readContact, tellEveryone, Unreachable } from "../src/index.js";
+import { cloudflareEmail, join, listed, readContact, tellEveryone, Unreachable } from "../src/index.js";
 
 /** The real table, from this package's migration, behind the part of D1 the list uses. */
 function database() {
@@ -34,6 +34,7 @@ test("joining again changes nothing, and a later invite is kept if there was non
   await join(db, "+14155550123", "other123");
   await join(db, "pal@example.com", null);
   assert.deepEqual(db.rows(), [row("+14155550123", "k7qp2xwm"), row("pal@example.com")]);
+  assert.deepEqual([await listed(db, "pal@example.com"), await listed(db, "other@example.com")], [true, false]);
 });
 
 test("each person hears once and is forgotten; a phone waits until something can text it", async () => {
