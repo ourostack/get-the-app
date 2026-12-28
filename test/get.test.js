@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { appStorePage, handleGet, platform, playPage } from "../src/index.js";
+import { appStorePage, appStoreVersion, handleGet, platform, playPage } from "../src/index.js";
 
 const app = { bundleId: "com.example.app", testflight: "https://testflight.apple.com/join/abc", home: "/#get", waitlist: "/android", invite: "/p/" };
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)";
@@ -16,7 +16,7 @@ const get = async (query, agent, extra = {}, hint) => {
 };
 let asked;
 const apple = (answer) => { globalThis.fetch = async (url) => { asked = url; if (answer instanceof Error) throw answer; return answer instanceof Response ? answer : Response.json(answer); }; };
-const live = { results: [{ trackId: 42 }] };
+const live = { results: [{ trackId: 42, version: "1.2" }] };
 
 beforeEach(() => { apple({ results: [] }); delete globalThis.caches; });
 
@@ -39,6 +39,20 @@ test("Apple not answering, or answering badly: the last App Store page it gave, 
   assert.equal(await get("", IPHONE), "https://apps.apple.com/app/id42");
   apple(new Response("no", { status: 503 }));
   assert.deepEqual(await appStorePage(app), { id: 42, url: "https://apps.apple.com/app/id42" });
+});
+
+test("which version is out: none yet, that one, or the last one known while Apple doesn't answer", async () => {
+  assert.equal(await appStoreVersion(app), false);
+  apple(new Error("down"));
+  assert.equal(await appStoreVersion(app), null, "no answer is not the same as not out");
+  const kept = new Map();
+  globalThis.caches = { default: { put: async (k, v) => kept.set(k.url, v), match: async (k) => kept.get(k.url)?.clone() } };
+  apple(live);
+  assert.equal(await appStoreVersion(app), "1.2");
+  apple(new Error("down"));
+  assert.equal(await appStoreVersion(app), "1.2");
+  for (const url of kept.keys()) kept.set(url, Response.json({ id: 42, url: "https://apps.apple.com/app/id42" }));
+  assert.equal(await appStoreVersion(app), null, "a page kept before versions were");
 });
 
 test("Android: the list until there's a Play listing, and the invite comes along", async () => {

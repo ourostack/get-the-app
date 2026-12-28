@@ -1,8 +1,8 @@
 // /get: the one "get the app" link. It asks Apple whether the app is in the App Store, so it moves from the
 // fallback link to the App Store by itself. Nothing here names an app: `app` is described in the README.
 
-/** The App Store page once the app is live there, otherwise null. If Apple doesn't answer, the last page it gave us. */
-export async function appStorePage(app) {
+/** The App Store page, `false` if Apple says the app isn't there, or if Apple doesn't answer the last page it gave us or null. */
+async function lookUp(app) {
   const known = new Request(`https://known-app-store-page.invalid/${app.bundleId}`);
   const cache = globalThis.caches?.default;
   try {
@@ -11,15 +11,28 @@ export async function appStorePage(app) {
       cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 300, "300-599": 0 } },
     });
     if (!res.ok) throw new Error(`lookup answered ${res.status}`);
-    const id = (await res.json()).results[0]?.trackId;
-    if (!id) return null;
-    const page = { id, url: `https://apps.apple.com/app/id${id}` };
+    const { trackId: id, version } = (await res.json()).results[0] ?? {};
+    if (!id) return false;
+    const page = { id, url: `https://apps.apple.com/app/id${id}`, version };
     await cache?.put(known, Response.json(page, { headers: { "cache-control": "max-age=2592000" } }));
     return page;
   } catch (err) {
     console.warn("App Store lookup failed", err?.message);
     return (await (await cache?.match(known))?.json()) ?? null;
   }
+}
+
+/** The App Store page once the app is live there, otherwise null. If Apple doesn't answer, the last page it gave us. */
+export async function appStorePage(app) {
+  const page = await lookUp(app);
+  return page ? { id: page.id, url: page.url } : null;
+}
+
+/** The version that is out, `false` if none is yet, or null if Apple doesn't answer and hasn't before. */
+export async function appStoreVersion(app) {
+  const page = await lookUp(app);
+  // A page kept by a release before 0.4.0 has no version.
+  return page ? page.version ?? null : page;
 }
 
 /** What the visitor is holding: "android", "ios", "mac", or "other" for any other computer or anything that won't say. */
