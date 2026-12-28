@@ -21,6 +21,7 @@ export interface App {
 export type Platform = "android" | "ios" | "mac" | "other";
 
 export function appStorePage(app: { bundleId: string }): Promise<{ id: number; url: string } | null>;
+export function appStoreVersion(app: { bundleId: string }): Promise<string | false | null>;
 export function platform(request: { headers: Headers }): Platform;
 export function playPage(app: Pick<App, "play">, invite?: string | null): string;
 export function handleGet(request: Request, app: App): Promise<Response>;

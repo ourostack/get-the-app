@@ -11,7 +11,7 @@ It is for a site on Cloudflare Workers with a D1 database. It has no dependencie
 ## Install
 
 ```sh
-npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.3.0.tar.gz
+npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.4.0.tar.gz
 ```
 
 ## `/get`: where each visitor goes
@@ -48,6 +48,7 @@ install. `/get?invite=<code>&go=1` is that button: straight to the store. On And
 to Google Play as `referrer=invite=<code>`, and the app reads it back with the Play Install Referrer API.
 
 `appStorePage(app)` gives `{ id, url }` or `null`, for a page that wants to show the store's own badge.
+`appStoreVersion(app)` gives the version that's out, `false` if none is yet, or `null` if Apple didn't answer, for a page that says what's out.
 `platform(request)` gives `"android"`, `"ios"`, `"mac"` or `"other"`. `playPage(app, invite)` is the Google Play link.
 
 ## The list: "tell me when it's on Android"
