@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { cloudflareEmail, join, listed, readContact, tellEveryone, Unreachable } from "../src/index.js";
+import { cloudflareEmail, join, listed, readContact, tellEveryone, twilioText, Unreachable } from "../src/index.js";
 
 /** The real table, from this package's migration, behind the part of D1 the list uses. */
 function database() {
@@ -114,4 +114,35 @@ test("Cloudflare's email errors: gone for good, maybe sent, or turned down", asy
   const left = db.rows();
   assert.deepEqual(left.map((r) => r.contact), ["maybe@example.com"], "the dead address is forgotten");
   assert.ok(left[0].told_at, "the maybe-sent one is never tried again");
+});
+
+test("Twilio's answers: sent, gone for good, turned down, or maybe sent", async () => {
+  const real = globalThis.fetch;
+  const asked = [];
+  let answer;
+  globalThis.fetch = async (url, init) => { asked.push([url, init.headers.authorization, Object.fromEntries(init.body)]); return answer(); };
+  const twilio = { account: "ACmadeup", key: "SKmadeup", secret: "made-up", from: "+14155550100" };
+  const text = (from = twilio.from) => twilioText({ ...twilio, from }, async (invite) => `It's here: ${invite ?? "get"}`)("+14155550123", "k7qp2xwm");
+  const refused = (status, code) => () => Response.json({ code }, { status });
+  try {
+    answer = () => Response.json({ sid: "SM1" }, { status: 201 });
+    await text();
+    await text("MGmadeup");
+    const url = "https://api.twilio.com/2010-04-01/Accounts/ACmadeup/Messages.json";
+    const words = { To: "+14155550123", Body: "It's here: k7qp2xwm" };
+    assert.deepEqual(asked, [
+      [url, `Basic ${btoa("SKmadeup:made-up")}`, { ...words, From: "+14155550100" }],
+      [url, `Basic ${btoa("SKmadeup:made-up")}`, { ...words, MessagingServiceSid: "MGmadeup" }],
+    ]);
+    answer = refused(400, 21610);
+    await assert.rejects(text(), Unreachable);
+    answer = refused(429, 20429);
+    await assert.rejects(text(), { code: "TWILIO_20429" });
+    answer = () => new Response("no", { status: 401 });
+    await assert.rejects(text(), { code: "TWILIO_401" });
+    answer = refused(503, 20503);
+    await assert.rejects(text(), (err) => err.code === undefined && !(err instanceof Unreachable));
+    answer = () => { throw new TypeError("connection lost"); };
+    await assert.rejects(text(), (err) => err.code === undefined);
+  } finally { globalThis.fetch = real; }
 });
