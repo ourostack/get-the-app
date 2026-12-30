@@ -11,7 +11,7 @@ It is for a site on Cloudflare Workers with a D1 database. It has no dependencie
 ## Install
 
 ```sh
-npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.4.0.tar.gz
+npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.5.0.tar.gz
 ```
 
 ## `/get`: where each visitor goes
@@ -85,8 +85,19 @@ listed until you pass a `text` sender. What a sender throws decides what happens
 | an error with a `code` | The message was turned down. They wait for the next run, and this run stops |
 | any other error | The message may have gone out. They are never tried again, their row goes a day later, and this run stops |
 
-`cloudflareEmail` reads the error codes of Cloudflare's `send_email` binding that way. With another mail service,
-write a sender that follows the same table.
+`cloudflareEmail` reads the error codes of Cloudflare's `send_email` binding that way, and `twilioText` reads those of
+Twilio's Messages. With another service, write a sender that follows the same table.
+
+```js
+const text = twilioText(
+  { account: env.TWILIO_ACCOUNT, key: env.TWILIO_KEY, secret: env.TWILIO_SECRET, from: env.TWILIO_FROM },
+  (inviteCode) => "Example is on Android now: https://your.site/get. You asked us to tell you once, so this is the only text.",
+);
+```
+
+`from` is a number or messaging service on your Twilio account that is allowed to send texts like this one. In the US
+that takes a registered number, which costs money and can wait weeks for approval. A Twilio Verify service can't be
+used: it only sends sign-in codes.
 
 ## The contact in an invite link
 

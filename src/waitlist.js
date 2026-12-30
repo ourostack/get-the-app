@@ -79,3 +79,28 @@ export const cloudflareEmail = (binding, message) => async (to, invite) => {
     throw err?.code === "E_INTERNAL_SERVER_ERROR" ? new Error(err.code) : err;
   }
 };
+
+// Twilio's codes for a number that can't get texts: not a real number, one that replied STOP, not a mobile, a landline.
+const NO_TEXTS = [21211, 21610, 21614, 21635];
+
+/**
+ * A `send.text` for `tellEveryone` over Twilio's Messages. `from` is the number that sends ("+1…") or a messaging
+ * service ("MG…"). `message` is (inviteCode) => the words, and may be async. `account` is the account's SID, and
+ * `key` and `secret` are an API key's. Twilio Verify can't do this: it only sends sign-in codes. It reads Twilio's
+ * answers so nobody is told twice: a number that can't get texts is `Unreachable`; any other refusal has a code, so
+ * it can be tried again; no answer, or a server error, has none, because the message may have gone out.
+ */
+export const twilioText = ({ account, key, secret, from }, message) => async (to, invite) => {
+  const body = new URLSearchParams({ To: to, [from.startsWith("MG") ? "MessagingServiceSid" : "From"]: from, Body: await message(invite) });
+  const answer = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${account}/Messages.json`, {
+    method: "POST",
+    headers: { authorization: `Basic ${btoa(`${key}:${secret}`)}` },
+    body,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (answer.ok) return;
+  if (answer.status >= 500) throw new Error(`Twilio answered ${answer.status}`);
+  const { code } = await answer.json().catch(() => ({}));
+  if (NO_TEXTS.includes(code)) throw new Unreachable(String(code));
+  throw Object.assign(new Error(`Twilio turned it down (${code ?? answer.status})`), { code: `TWILIO_${code ?? answer.status}` });
+};

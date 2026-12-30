@@ -57,6 +57,17 @@ export function cloudflareEmail(
   message: (inviteCode: string | null) => LaunchEmail | Promise<LaunchEmail>,
 ): Sender;
 
+export interface TwilioAccount {
+  /** The account's SID, "AC…". */
+  account: string;
+  /** An API key's SID, "SK…". */
+  key: string;
+  secret: string;
+  /** The number that sends, "+1…", or a messaging service, "MG…". */
+  from: string;
+}
+export function twilioText(twilio: TwilioAccount, message: (inviteCode: string | null) => string | Promise<string>): Sender;
+
 export function contactFragment(contact: string): string;
 export function takeContact(
   location?: { hash: string; pathname: string; search: string },
