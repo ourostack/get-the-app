@@ -77,6 +77,19 @@ test("nobody is told twice, and nobody is kept after their message", async () =>
   assert.deepEqual([told, db.rows()], [[], []], "a day later the address goes too");
 });
 
+test("a text whose answer never came isn't sent again", async () => {
+  const db = database();
+  await join(db, "+14155550123");
+  const real = globalThis.fetch;
+  let texts = 0;
+  globalThis.fetch = async () => { texts += 1; throw new DOMException("The operation timed out", "TimeoutError"); };
+  try {
+    const text = twilioText({ account: "ACmadeup", key: "SKmadeup", secret: "made-up", from: "+14155550100" }, () => "It's here");
+    await quiet(async () => { await tellEveryone(db, { text }); await tellEveryone(db, { text }); });
+  } finally { globalThis.fetch = real; }
+  assert.equal(texts, 1, "Twilio may have sent it");
+});
+
 test("a run that stops leaves the rest of the list for the next one", async () => {
   const db = database();
   for (const contact of ["a@example.com", "b@example.com", "c@example.com"]) await join(db, contact);

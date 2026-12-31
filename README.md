@@ -82,7 +82,7 @@ listed until you pass a `text` sender. What a sender throws decides what happens
 | --- | --- |
 | nothing | They are forgotten |
 | an `Unreachable` | Nobody is at that address, so they are forgotten |
-| an error with a `code` | The message was turned down. They wait for the next run, and this run stops |
+| an error whose `code` is a string | The message was turned down. They wait for the next run, and this run stops |
 | any other error | The message may have gone out. They are never tried again, their row goes a day later, and this run stops |
 
 `cloudflareEmail` reads the error codes of Cloudflare's `send_email` binding that way, and `twilioText` reads those of
