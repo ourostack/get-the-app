@@ -11,7 +11,7 @@ It is for a site on Cloudflare Workers with a D1 database. It has no dependencie
 ## Install
 
 ```sh
-npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.5.0.tar.gz
+npm install https://github.com/ourostack/get-the-app/archive/refs/tags/v0.5.1.tar.gz
 ```
 
 ## `/get`: where each visitor goes
