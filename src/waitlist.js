@@ -52,9 +52,11 @@ export async function tellEveryone(db, send) {
       await (contact.includes("@") ? send.email : send.text)(contact, invite_code);
     } catch (err) {
       if (!(err instanceof Unreachable)) {
-        // A code means it was turned down, so they can wait for the next run. Without one it may have gone out.
-        console.error("launch message failed", err?.code ?? "unknown");
-        if (err?.code) await db.prepare("UPDATE waitlist SET told_at = NULL WHERE contact = ?1").bind(contact).run();
+        // A code in words means it was turned down, so they can wait for the next run. Without one it may have gone out:
+        // a timeout or a broken connection has a code too, but the runtime's own, which is a number.
+        const turnedDown = typeof err?.code === "string";
+        console.error("launch message failed", turnedDown ? err.code : "unknown");
+        if (turnedDown) await db.prepare("UPDATE waitlist SET told_at = NULL WHERE contact = ?1").bind(contact).run();
         break;
       }
     }
